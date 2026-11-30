@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personal Finance Tracker</title>
+  <style>
+    :root{--navy:#07101f;--panel:#111827;--accent:#10b981;--muted:#94a3b8;--line:#1f2937}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#eaf0f7;color:#0f172a}aside{position:fixed;inset:0 auto 0 0;width:220px;background:var(--navy);color:white;padding:24px 14px}aside h1{font-size:18px;margin:0 0 24px}nav button{display:block;width:100%;border:0;border-radius:10px;margin:6px 0;padding:12px;text-align:left;color:#cbd5e1;background:transparent;cursor:pointer}nav button.active{background:#064e3b;color:#6ee7b7}main{margin-left:220px;padding:28px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.top h2{margin:0}.cards{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px}.card,.panel{background:white;border:1px solid #dbe3ed;border-radius:16px;padding:18px;box-shadow:0 8px 24px #64748b12}.card span{color:#64748b;font-size:12px}.card strong{display:block;font-size:24px;margin-top:8px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}.panel h3{margin-top:0}input,select,button{font:inherit}form{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}form input,form select{border:1px solid #cbd5e1;border-radius:9px;padding:10px}form button{border:0;border-radius:9px;background:var(--accent);color:#052e20;font-weight:bold;cursor:pointer}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}.right{text-align:right}.delete{border:0;background:#fee2e2;color:#b91c1c;border-radius:7px;padding:5px 8px;cursor:pointer}@media(max-width:900px){aside{position:static;width:100%;height:auto}aside nav{display:flex;overflow:auto}nav button{white-space:nowrap;width:auto}main{margin:0;padding:16px}.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}form{grid-template-columns:1fr 1fr}}@media(max-width:500px){.cards{grid-template-columns:1fr}form{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<aside><h1>₹ Finance OS</h1><nav><button class="active">Dashboard</button><button>Transactions</button><button>Budget</button><button>Accounts</button></nav></aside>
+<main>
+  <div class="top"><h2>Personal Finance Dashboard</h2><button id="reset" class="delete">Reset data</button></div>
+  <section class="cards">
+    <div class="card"><span>Total Income</span><strong id="income">₹0</strong></div>
+    <div class="card"><span>Total Expenses</span><strong id="expenses">₹0</strong></div>
+    <div class="card"><span>Available Balance</span><strong id="balance">₹0</strong></div>
+    <div class="card"><span>Savings Rate</span><strong id="rate">0%</strong></div>
+  </section>
+  <div class="grid">
+    <section class="panel"><h3>Add transaction</h3>
+      <form id="form">
+        <input id="date" type="date" required>
+        <select id="type"><option value="income">Income</option><option value="expense">Expense</option></select>
+        <input id="category" placeholder="Category" required>
+        <input id="amount" type="number" min="1" step="any" placeholder="Amount ₹" required>
+        <button type="submit">Add</button>
+      </form>
+      <table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th class="right">Amount</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </section>
+    <section class="panel"><h3>Monthly budget</h3><form id="budgetForm"><input id="budget" type="number" min="0" placeholder="Monthly budget ₹" required><button>Save</button></form><p>Budget: <strong id="budgetValue">₹0</strong></p><p>Used: <strong id="budgetUsed">0%</strong></p><div style="height:12px;border-radius:99px;background:#e2e8f0"><div id="progress" style="height:100%;width:0%;border-radius:99px;background:#10b981"></div></div></section>
+  </div>
+</main>
+<script>
+const key='finance-tracker-local';let data=JSON.parse(localStorage.getItem(key)||'{}');data.transactions=data.transactions||[];data.budget=Number(data.budget||0);const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});document.getElementById('date').value=new Date().toISOString().slice(0,10);function save(){localStorage.setItem(key,JSON.stringify(data));render()}function render(){const inc=data.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0),exp=data.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0),bal=inc-exp;income.textContent=money(inc);expenses.textContent=money(exp);balance.textContent=money(bal);rate.textContent=(inc?((bal/inc)*100).toFixed(1):0)+'%';budgetValue.textContent=money(data.budget);const pct=data.budget?Math.min(100,exp/data.budget*100):0;budgetUsed.textContent=pct.toFixed(1)+'%';progress.style.width=pct+'%';progress.style.background=pct>100?'#ef4444':'#10b981';rows.innerHTML=data.transactions.slice().reverse().map((t,i)=>`<tr><td>${t.date}</td><td>${t.type}</td><td>${t.category}</td><td class="right">${money(t.amount)}</td><td><button class="delete" onclick="removeT(${data.transactions.length-1-i})">×</button></td></tr>`).join('')}window.removeT=i=>{data.transactions.splice(i,1);save()};form.onsubmit=e=>{e.preventDefault();data.transactions.push({date:date.value,type:type.value,category:category.value.trim(),amount:Number(amount.value)});save();e.target.reset();date.value=new Date().toISOString().slice(0,10)};budgetForm.onsubmit=e=>{e.preventDefault();data.budget=Number(document.getElementById('budget').value);save()};reset.onclick=()=>{if(confirm('Reset all local tracker data?')){localStorage.removeItem(key);data={transactions:[],budget:0};save()}};render();
+</script>
+</body>
+</html>
